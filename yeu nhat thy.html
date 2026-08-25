@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dành cho em...</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #2b1055 0%, #000000 100%);
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+            color: #fff;
+            touch-action: manipulation; /* Tối ưu cho thao tác chạm */
+        }
+
+        /* Bầu trời sao lấp lánh */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: transparent url('https://cdn.pixabay.com/photo/2016/01/27/15/25/space-1164343_960_720.png') repeat top center;
+            z-index: 0;
+            animation: move-twink-back 200s linear infinite;
+            opacity: 0.5;
+        }
+        @keyframes move-twink-back { from {background-position: 0 0;} to {background-position: -10000px 5000px;} }
+
+        /* Hộp kính mờ Glassmorphism */
+        .glass-box {
+            position: relative;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 40px 30px;
+            text-align: center;
+            max-width: 600px;
+            width: 85%;
+            min-height: 400px; /* Tạo không gian rộng để nút nhảy trên mobile */
+            box-shadow: 0 0 40px rgba(255, 77, 109, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Khung chữ */
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3rem;
+            color: #ff758c;
+            text-shadow: 0 0 20px #ff758c;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .typing-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            min-height: 100px; 
+        }
+
+        /* Nút bấm */
+        .btn-container {
+            margin-top: 30px;
+            position: relative;
+            display: flex;
+            flex-direction: column; /* Xếp dọc trên mobile cho đẹp */
+            align-items: center;
+            gap: 20px;
+            min-height: 120px; /* Chừa chỗ cho 2 nút */
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease; /* Bỏ transition left/top để nhảy mượt hơn */
+            width: 200px; /* Cố định chiều rộng để dễ tính toán */
+        }
+
+        #btn-yes {
+            background: linear-gradient(45deg, #ff0844 0%, #ffb199 100%);
+            color: white;
+            box-shadow: 0 0 20px rgba(255, 8, 68, 0.6);
+            z-index: 20;
+            position: relative;
+        }
+
+        #btn-yes:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 40px rgba(255, 8, 68, 0.9);
+        }
+
+        #btn-no {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            z-index: 10;
+        }
+
+        /* Ảnh ẩn (hiện ra khi đồng ý) */
+        #success-img {
+            display: none;
+            width: 180px;
+            border-radius: 20px;
+            margin: 20px auto;
+            box-shadow: 0 0 30px #ff758c;
+            animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.1); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+
+    <div class="glass-box" id="glass-box">
+        <h1 id="title">Bé ơi...</h1>
+        <div class="typing-text" id="text-container"></div>
+        
+        <img id="success-img" src="https://media.tenor.com/gUiu1zyxfzYAAAAi/bear-kiss-bear-kisses.gif" alt="Cute Bear Hug">
+
+        <div class="btn-container" id="action-btns">
+            <button id="btn-yes" onclick="accepted()">Làm bạn gái anh nhé ❤️</button>
+            <button id="btn-no">Còn lâu 😝</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. Hiệu ứng gõ chữ
+        const textToType = "Anh biết là anh không giỏi ăn nói, chỉ biết gõ phím thôi... Nhưng anh hứa sẽ dùng cả đời này để viết nên câu chuyện hạnh phúc của hai đứa mình. Làm người yêu anh nhé, công chúa của anh?";
+        const textContainer = document.getElementById('text-container');
+        let i = 0;
+
+        function typeWriter() {
+            if (i < textToType.length) {
+                textContainer.innerHTML += textToType.charAt(i);
+                i++;
+                setTimeout(typeWriter, 50); 
+            }
+        }
+        
+        window.onload = () => {
+            setTimeout(typeWriter, 1000); 
+        };
+
+        // 2. Nút "Từ chối" né tránh siêu việt (Có chống va chạm)
+        const btnNo = document.getElementById('btn-no');
+        const btnYes = document.getElementById('btn-yes');
+        const glassBox = document.getElementById('glass-box');
+
+        function moveButton(e) {
+            // Ngăn chặn thao tác vuốt/chạm mặc định trên mobile để không bị lỗi click
+            if(e) e.preventDefault(); 
+
+            // Chuyển nút sang absolute để bắt đầu bay
+            btnNo.style.position = 'absolute';
+
+            const boxRect = glassBox.getBoundingClientRect();
+            const yesRect = btnYes.getBoundingClientRect();
+            const noRect = btnNo.getBoundingClientRect();
+
+            let randomX, randomY;
+            let isOverlapping = true;
+            let attempts = 0;
+
+            // Vòng lặp tìm vị trí mới không bị đè lên nút "Đồng ý"
+            while (isOverlapping && attempts < 50) {
+                // Tính toán vị trí ngẫu nhiên trong khuôn khổ hộp kính (trừ đi lề 20px)
+                randomX = Math.random() * (boxRect.width - noRect.width - 40) + 20;
+                randomY = Math.random() * (boxRect.height - noRect.height - 40) + 20;
+
+                // Quy đổi tọa độ nút Yes về cùng hệ quy chiếu với box
+                const yesLeft = yesRect.left - boxRect.left;
+                const yesTop = yesRect.top - boxRect.top;
+                const yesRight = yesLeft + yesRect.width;
+                const yesBottom = yesTop + yesRect.height;
+
+                const noRight = randomX + noRect.width;
+                const noBottom = randomY + noRect.height;
+
+                // Vùng an toàn (padding) để nút Không cách nút Có ít nhất 15px
+                const safeZone = 15;
+
+                // Kiểm tra va chạm: Nếu KHÔNG va chạm thì thoát vòng lặp
+                if (
+                    noRight < yesLeft - safeZone || 
+                    randomX > yesRight + safeZone || 
+                    noBottom < yesTop - safeZone || 
+                    randomY > yesBottom + safeZone
+                ) {
+                    isOverlapping = false; 
+                }
+                attempts++;
+            }
+
+            // Áp dụng vị trí mới
+            btnNo.style.left = randomX + 'px';
+            btnNo.style.top = randomY + 'px';
+        }
+
+        // Bắt sự kiện siêu nhạy cho cả PC (mouseover) và Mobile (touchstart)
+        btnNo.addEventListener('mouseover', moveButton);
+        btnNo.addEventListener('touchstart', moveButton, {passive: false});
+        // Phòng hờ trường hợp cô ấy bấm quá nhanh
+        btnNo.addEventListener('click', moveButton); 
+
+        // 3. Xử lý khi bấm "Đồng ý"
+        function accepted() {
+            document.getElementById('title').innerHTML = "Anh biết ngay mà! Yêu emmm 💖";
+            textContainer.innerHTML = "Từ nay cấm cãi lời anh, chuẩn bị đi ăn đồ ngon thôi!!!";
+            document.getElementById('action-btns').style.display = 'none';
+            document.getElementById('success-img').style.display = 'block';
+
+            // Pháo hoa
+            var duration = 5 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+    </script>
+</body>
+</html>
